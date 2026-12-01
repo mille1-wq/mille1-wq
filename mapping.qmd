@@ -1,0 +1,55 @@
+---
+title: "Mapping"
+editor: visual
+editor_options: 
+  chunk_output_type: console
+---
+
+
+```{r}
+library(readr)
+library(tidyverse)
+```
+
+
+
+```{r}
+aq_2026 <- read_csv("annual_conc_by_monitor_2026.csv")
+
+aq_2026 <- aq_2026 |>
+  rename(site_num = `Site Num`,
+         param_name = `Parameter Name`, 
+         year =  Year, 
+         units = `Units of Measure`,
+         observation_count = `Observation Count`,
+         state = `State Name`) |>
+  select(site_num, year, units, observation_count, state)
+
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
