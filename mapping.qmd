@@ -9,27 +9,59 @@ editor_options:
 ```{r}
 library(readr)
 library(tidyverse)
+library(maps)
 ```
 
 
 
 ```{r}
+#Loading in Dataset
 aq_2026 <- read_csv("annual_conc_by_monitor_2026.csv")
+a <- read_csv("annual_conc_by_monitor_2026.csv")
+b <- a|>
+  filter(`State Name` == "Minnesota")
 
+#Making names tidy, selecting variables for analysis
 aq_2026 <- aq_2026 |>
   rename(site_num = `Site Num`,
          param_name = `Parameter Name`, 
          year =  Year, 
          units = `Units of Measure`,
-         observation_count = `Observation Count`,
+         mean_value = `Arithmetic Mean`, 
          state = `State Name`) |>
-  select(site_num, year, units, observation_count, state)
+  select(state, year, param_name, units, mean_value)
 
 
+#Creating one row for each state/year/parameter combo: 
+#averaging all estimates for each parameter: 
+aq_2026 <- aq_2026 |>
+  group_by(state, year, param_name, units) |>
+  summarize(value = mean(mean_value))
 
 ```
 
 
+```{r}
+#Creating static map: 
+us_states <- map_data("state")
+
+aq_2026 |>
+  filter(param_name == "PM2.5 - Local Conditions") |>
+  mutate(state = str_to_lower(state)) |>
+  right_join(us_states, by = c("state" = "region")) |>
+  ggplot(aes(x = long, y = lat, group = group)) + 
+    geom_polygon(aes(fill = value), color = "black") + 
+    labs(fill = "Value") +
+    coord_map() +  #<1>
+    theme_void() +  #<2>
+    scale_fill_viridis_c()  #<3>
+
+
+
+aq_2026 |>
+  filter(param_name == "PM2.5 - Local Conditions") |>
+  print(n=60)
+```
 
 
 
