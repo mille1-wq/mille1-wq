@@ -12,6 +12,15 @@ library(tidyverse)
 library(maps)
 ```
 
+```{r}
+aq_2025 <- read_csv("C:/Users/Lydia/Desktop/Junior Year/DS2/annual_conc_by_monitor_2025.csv")
+
+write_csv(aq_2025, "annual_conc_by_monitor_2025.csv")
+
+z <- aq_2025 |>
+  filter(`State Name` == "Minnesota", 
+         `Parameter Name` == "PM2.5 - Local Conditions")
+```
 
 
 ```{r}
