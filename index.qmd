@@ -1,6 +1,6 @@
 ---
 title: "Lydia Miller"
-image: images/BlueRoosterHead.png
+image: images/website_pic.jpg
 toc: false
 about: 
   template: jolla

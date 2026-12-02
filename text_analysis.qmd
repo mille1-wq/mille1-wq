@@ -168,7 +168,7 @@ In "The Importance of Being Earnest", we can see that despite removing names, th
 
 However, despite these novels' differences, we do see strong overlap in the top words, with "don't", "life", "good", "man", "time", "people" and "back" making it onto both lists. Both of these novels were written by Wilde, so we cannot discern if this is reflective of a wider trend in English texts, or if these are unique frequencies to Wilde's writing. We can, however, explore a difference in themes by directly comparing words associated with each text's major themes.
 
-```{r, echo = FALSE, warning = FALSE, message = FALSE}
+```{r, echo = FALSE, warning = FALSE, message = FALSE, fig.dim = c(10, 3.5)}
 #Bar chart of difference in frequency of theme words: 
 
 
@@ -385,3 +385,9 @@ Some interesting points include the name "Ernest" being used almost exactly the 
 # Conclusion
 
 Despite having the same author, it is not a super surprising result that there are major differences in the words used in "The Importance of Being Earnest" and "The Picture of Dorian Gray". One is a comedic play, the other a Gothic novel, and while both are renowned pieces of literature, they are divergent in atmosphere, message, and medium. But it is surprising how well text analysis is able to pick out these differences. In picking out word frequencies, we can see the high proportion of names featured in the script of a play, the thematic leanings of each work, and how word frequencies of a character show their interactions with the plot. In performing sentiment analysis, we can see the arc of the story and make conjectures about the work's structure. Text analysis provides unique insight and methods of structured analysis to learn about these literary masterpieces.
+
+Access the code behind this analysis and these visualizations [here](https://github.com/mille1-wq/mille1-wq/blob/main/text_analysis.qmd)!
+
+
+
+
