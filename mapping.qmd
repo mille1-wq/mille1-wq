@@ -19,11 +19,11 @@ library(leaflet)
 
 ```
 
-The Environmental Protection Agency's (EPA) ambient air quality monitoring program was established to understand the long-term changes in pollutants in the outdoor air across the US. One such pollutant is PM2.5, which is defined as "particulate matter, where particles have an aerodynamic diameter equal to or less than 2.5 micrometers" by the World Health Organization (WHO). We will focus on PM2.5 for this analysis. According to the EPA, particulate matter less that 10 micrometers is small enough to get deep into peoples lungs, possibly even into peoples bloodstream, and has been linked to several negative health outcomes including decreased lung function, aggravated asthma, and premature death in people with heart or lung disease.
+The Environmental Protection Agency's (EPA) ambient air quality monitoring program was established to understand the long-term changes in pollutants in the outdoor air across the US. One such pollutant is PM2.5, which is defined as "particulate matter, where particles have an aerodynamic diameter equal to or less than 2.5 micrometers" by the World Health Organization (WHO). We will focus on PM2.5 for this analysis. According to the EPA, particulate matter less than 10 micrometers is small enough to get deep into people's lungs, possibly even into people's bloodstream, and has been linked to several negative health outcomes including decreased lung function, aggravated asthma, and premature death in people with heart or lung disease.
 
 # PM2.5 and Other Pollutants in Each State
 
-We will be using a portion of the data collected as part of the ambient air quality monitoring program for this analysis. Several methods are used to estimate the PM2.5 content in the air, and the only results we will look at were from a 24 hour test (where a monitoring device draws air for 24hrs). For each site, the annual average value of this test is reported. This chart takes the average of all the average annual readings at each site in each state.
+We will be using a portion of the data collected as part of the ambient air quality monitoring program for this analysis. Several methods are used to estimate the PM2.5 content in the air, and the only results we will look at were from a 24-hour test (where a monitoring device draws air for 24 hours). For each site, the annual average value of this test is reported. This chart takes the average of all the average annual readings at each site in each state.
 
 ```{r, echo = FALSE, message = FALSE, warning = FALSE}
 #Loading in Dataset
@@ -83,9 +83,9 @@ aq_num_stat |>
        fill = "µg/m^3 of PM2.5")
 ```
 
-This chart shows that the west (with the exception of California) and the northern parts of the east coast have relatively low levels of PM2.5 in the air. The middle of the country and parts of the south have higher amounts of PM2.5 in the air, stretching from New Mexico, to Minnesota, to Ohio. We can also see distinctly that Wyoming has the lowest estimate with 3.24 micrograms/cubic meter, and Texas has the highest with 10.3 micrograms/cubic meter of PM2.5.
+This chart shows that the west (with the exception of California) and the northern parts of the east coast have relatively low levels of PM2.5 in the air. The middle of the country and parts of the south have higher amounts of PM2.5 in the air, stretching from New Mexico to Minnesota to Ohio. We can also see distinctly that Wyoming has the lowest estimate with 3.24 micrograms/cubic meter, and Texas has the highest with 10.3 micrograms/cubic meter of PM2.5.
 
-To make this plot interactive, information on other pollutants collected by the EPA are including. Information on PM2.5, ozone, and sulfer dioxide are show in the text box when you click on each state, but the colors continue to represent the average for PM2.5.
+To make this plot interactive, information on other pollutants collected by the EPA is included. Information on PM2.5, ozone, and sulfur dioxide is shown in the text box when you click on each state, but the colors continue to represent the average for PM2.5.
 
 ```{r, echo = FALSE, message = FALSE, warning = FALSE}
 #Creating info for other pollutants: 
@@ -102,7 +102,7 @@ aq_2025_O3 <- annual_conc_by_monitor_2025 |>
          sample_duration = `Sample Duration`) |>
   #Select only variables that are used: 
   select(state, site_num, year, param_name, units, sample_duration, mean_value)|>
-  #Findo Ozone with 8-hour test
+  #Find Ozone with 8-hour test
   filter(param_name == "Ozone", 
          sample_duration == "8-HR RUN AVG BEGIN HOUR")|>
   #Og data set had repeat rows for analysis variables not being used
@@ -197,7 +197,7 @@ leaflet(aq_num_inter) |>
 
 # WHO Guidelines and Goals Met in Each State
 
-The WHO has published guidelines for healthy levels o f PM2.5 in air. Their air quality guidelines recommend PM2.5 levels to be less than 5 micrograms/cubic meter, and they have set 4 interim targets to map progress towards this guideline: interim target 1 is beneath 35 micrograms/cubic meter, interim target 2 is beneath 25 micrograms/cubic meter, interim target 3 is beneath 15 micrograms/cubic meter, interim target 4 is beneath 10 micrograms/cubic meter. We shall examine how each state meets each of these standards with the following map.
+The WHO has published guidelines for healthy levels o f PM2.5 in air. Their air quality guidelines recommend PM2.5 levels be less than 5 micrograms/cubic meter, and they have set 4 interim targets to map progress towards this guideline: interim target 1 is beneath 35 micrograms/cubic meter, interim target 2 is beneath 25 micrograms/cubic meter, interim target 3 is beneath 15 micrograms/cubic meter, interim target 4 is beneath 10 micrograms/cubic meter. We shall examine how each state meets each of these standards with the following map.
 
 ```{r, echo = FALSE, message = FALSE, warning = FALSE}
 #Creating static categorical map: 
@@ -231,9 +231,9 @@ aq_cat_stat |>
        fill = "WHO Target")
 ```
 
-The results of this map are consistent from what we saw in the maps above. Wyoming, which had the lowest average estimate of PM2.5, alongside Montana (and Hawaii, not pictured) meet the WHOs guidelines for PM2.5 levels. Texas, which had the highest average estimate of PM2.5, is the only state with the strictest target met is interim target 3. The rest of the states all fall into interim target 4. According to the WHO, if a populations mortality is set to 100 when its guidelines are met, areas that have met interim target 4 will have a mortality of 104, and areas at interim target 3 will have a mortality of of 108.
+The results of this map are consistent with what we saw in the maps above. Wyoming, which had the lowest average estimate of PM2.5, alongside Montana (and Hawaii, not pictured) meet the WHO guidelines for PM2.5 levels. Texas, which had the highest average estimate of PM2.5, is the only state with the strictest target met was interim target 3. The rest of the states all fall into interim target 4. According to the WHO, if a population's mortality is set to 100 when its guidelines are met, areas that have met interim target 4 will have a mortality of 104, and areas at interim target 3 will have a mortality of 108.
 
-To make this plot interactive, information about the strictest target and exact PM2.5 levels in each state are provided when you click on each state.
+To make this plot interactive, information about the strictest target and exact PM2.5 levels in each state is provided when you click on each state.
 
 ```{r, message = FALSE, echo = FALSE, warning = FALSE}
 #Creating categorical interactive plot: 
@@ -310,4 +310,4 @@ US EPA, OAR. Health and Environmental Effects of Particulate Matter (PM). Overvi
 WHO global air quality guidelines. Particulate matter (PM2.5 and PM10), ozone, nitrogen dioxide, sulfur dioxide and carbon monoxide. Geneva: World Health Organization; 2021. Licence: CCBY-NC-SA3.0IGO.
 
 
-Code to make the plots to shown in the document, but if you want more context and details about the data tidying click [here](https://github.com/mille1-wq/mille1-wq/blob/main/mapping.qmd)!
+Code to make the plots is shown in the document, but if you want more context and details about the data tidying, click [here](https://github.com/mille1-wq/mille1-wq/blob/main/mapping.qmd)!

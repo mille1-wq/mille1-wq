@@ -15,11 +15,7 @@ website:
 
 format:
   html:
-    theme:
-      - cosmo
-      - brand
+    theme: Yeti
     css: styles.css
     toc: true
-
-
 

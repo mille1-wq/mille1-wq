@@ -1,11 +1,21 @@
 ---
 title: "Lydia Miller"
-image: images/website_pic.jpg
 toc: false
 about: 
-  template: jolla
-  image-shape: round
-  image-width: 17em
+  template: trestles
+  image: images/website_pic.jpg
 ---
 
-Hello! My name is Lydia and I am trying to build a website.
+# Lydia Miller
+
+**St. Olaf Class of 2028:**  <br>
+Mathematics, Statistics & Data Science <br>
+Public Health Concentrator  <br>
+Program/Outreach Coordinator for PHEW  <br>
+Member St. Olaf Philharmonia  <br>
+
+
+Hello! My name is Lydia, and I am a student at St. Olaf interested in all things statistics (and specifically biostatistics) related. Check out the following tabs to see some of the projects I have made in Data Science 2!
+
+
+Curious about this code? All of it is published [here](https://github.com/mille1-wq/mille1-wq/tree/main)!
