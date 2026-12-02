@@ -9,7 +9,9 @@ website:
       - href: index.qmd
         text: Home
       - href: text_analysis.qmd
-        text: Text Analysis
+        text: Oscar Wilde Text Analysis
+      - href: mapping.qmd
+        text: Mapping Air Quality
 
 format:
   html:

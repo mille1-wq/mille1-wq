@@ -5,77 +5,311 @@ editor_options:
   chunk_output_type: console
 ---
 
-
 ```{r}
 library(readr)
 library(tidyverse)
 library(maps)
+library(htmltools)
+library(glue)
+library(sf) #<1>
+library(statebins)
+library(lubridate)
+library(leaflet)
+
 ```
 
-```{r}
-aq_2025 <- read_csv("C:/Users/Lydia/Desktop/Junior Year/DS2/annual_conc_by_monitor_2025.csv")
-
-write_csv(aq_2025, "annual_conc_by_monitor_2025.csv")
-
-z <- aq_2025 |>
-  filter(`State Name` == "Minnesota", 
-         `Parameter Name` == "PM2.5 - Local Conditions")
-```
 
 
 ```{r}
 #Loading in Dataset
-aq_2026 <- read_csv("annual_conc_by_monitor_2026.csv")
-a <- read_csv("annual_conc_by_monitor_2026.csv")
-b <- a|>
-  filter(`State Name` == "Minnesota")
+annual_conc_by_monitor_2025 <- read_csv("annual_conc_by_monitor_2025.csv")
 
-#Making names tidy, selecting variables for analysis
-aq_2026 <- aq_2026 |>
-  rename(site_num = `Site Num`,
+#For static plots: 
+us_states <- map_data("state")
+
+#For interactive plots: 
+states_sf <- 
+  read_sf("https://rstudio.github.io/leaflet/json/us-states.geojson") |>
+  select(name, geometry) 
+
+#Tidying/simplifying dataset: 
+aq_2025 <- annual_conc_by_monitor_2025 |>
+  #Made names tidy: 
+  rename(site_num = `Site Num`, 
          param_name = `Parameter Name`, 
          year =  Year, 
          units = `Units of Measure`,
          mean_value = `Arithmetic Mean`, 
-         state = `State Name`) |>
-  select(state, year, param_name, units, mean_value)
-
-
-#Creating one row for each state/year/parameter combo: 
-#averaging all estimates for each parameter: 
-aq_2026 <- aq_2026 |>
-  group_by(state, year, param_name, units) |>
+         state = `State Name`,
+         sample_duration = `Sample Duration`) |>
+  #Select only variables that are used: 
+  select(state, site_num, year, param_name, units, sample_duration, mean_value)|>
+  #Only examining PM2.5 pollution measured with 24 hour test: 
+  filter(param_name == "PM2.5 - Local Conditions", 
+         sample_duration == "24 HOUR")|>
+  #Og data set had repeat rows for analysis variables not being used
+  #Remove repeats
+  distinct()|>
+  group_by(state)|>
+  #Get one row per state with mean across all sites:
   summarize(value = mean(mean_value))
+  
+
 
 ```
+
+
+The Environmental Protection Agency's (EPA) ambient air quality monitoring program was established to understand the long-term changes in pollutants in the outdoor air across the US. One such pollutant is PM2.5, which is defined as "particulate matter, where particles have an aerodynamic diameter equal to or less than 2.5 micrometers" by the World Health Organization (WHO). We will focus on PM2.5 for this analysis. According to the EPA, particulate matter less that 10 micrometers is small enough to get deep into peoples lungs, possibly even into peoples bloodstream, and has been linked to several negative health outcomes including decreased lung function, aggravated asthma, and premature death in people with heart or lung disease. 
+ 
+ 
+We will be using a portion of the data collected as part of the ambient air quality monitoring program for this analysis. Several methods are used to estimate the PM2.5 content in the air, and the only results we will look at were from a 24 hour test (where a monitoring device draws air for 24hrs). For each site, the annual average value of this test is reported. This chart takes the average of all the average annual readings at each site in each state. 
+
+
+
 
 
 ```{r}
-#Creating static map: 
-us_states <- map_data("state")
+#Creating numeric static plot: 
 
-aq_2026 |>
-  filter(param_name == "PM2.5 - Local Conditions") |>
-  mutate(state = str_to_lower(state)) |>
+#Modify state to join with us_states
+aq_num_stat <- aq_2025 |>
+  mutate(state = str_to_lower(state))
+
+#Making plot: 
+aq_num_stat |>
   right_join(us_states, by = c("state" = "region")) |>
   ggplot(aes(x = long, y = lat, group = group)) + 
     geom_polygon(aes(fill = value), color = "black") + 
-    labs(fill = "Value") +
-    coord_map() +  #<1>
-    theme_void() +  #<2>
-    scale_fill_viridis_c()  #<3>
-
-
-
-aq_2026 |>
-  filter(param_name == "PM2.5 - Local Conditions") |>
-  print(n=60)
+    labs(fill = "mean") +
+    coord_map() + 
+    theme_void() +
+    scale_fill_distiller(palette = "Blues", direction = 1) +
+  labs(title = "Average of Site's Anual Average Estimates of PM2.5 (µg/m^3) by State", 
+       fill = "µg/m^3 of PM2.5")
 ```
 
 
 
+This chart shows that the west (with the exception of California) and the northern parts of the east coast have relatively low levels of PM2.5 in the air. The middle of the country and parts of the south have higher amounts of PM2.5 in the air, stretching from New Mexico, to Minnesota, to Ohio. We can also see distinctly that Wyoming has the lowest estimate with 3.24 micrograms/cubic meter, and Texas has the highest with 10.3 micrograms/cubic meter of PM2.5. 
 
 
+To make this plot interactive, information on other pollutants collected by the EPA are including. Information on PM2.5, ozone, and sulfer dioxide are show in the text box when you click on each state, but the colors continue to represent the average for PM2.5. 
+
+```{r}
+#Creating info for other pollutants: 
+
+#For Ozone (O3): 
+aq_2025_O3 <- annual_conc_by_monitor_2025 |>
+  #Made names tidy: 
+  rename(site_num = `Site Num`, 
+         param_name = `Parameter Name`, 
+         year =  Year, 
+         units = `Units of Measure`,
+         mean_value = `Arithmetic Mean`, 
+         state = `State Name`,
+         sample_duration = `Sample Duration`) |>
+  #Select only variables that are used: 
+  select(state, site_num, year, param_name, units, sample_duration, mean_value)|>
+  #Findo Ozone with 8-hour test
+  filter(param_name == "Ozone", 
+         sample_duration == "8-HR RUN AVG BEGIN HOUR")|>
+  #Og data set had repeat rows for analysis variables not being used
+  #Remove repeats
+  distinct()|>
+  group_by(state)|>
+  #Get one row per state with mean across all sites:
+  summarize(value_o3 = mean(mean_value))
+
+#For SO2: 
+aq_2025_so2 <- annual_conc_by_monitor_2025 |>
+  #Made names tidy: 
+  rename(site_num = `Site Num`, 
+         param_name = `Parameter Name`, 
+         year =  Year, 
+         units = `Units of Measure`,
+         mean_value = `Arithmetic Mean`, 
+         state = `State Name`,
+         sample_duration = `Sample Duration`) |>
+  #Select only variables that are used: 
+  select(state, site_num, year, param_name, units, sample_duration, mean_value)|>
+  #For so2 measured with 1 hour test: 
+  filter(param_name == "Sulfur dioxide", 
+         sample_duration == "1 HOUR")|>
+  #Og data set had repeat rows for analysis variables not being used
+  #Remove repeats
+  distinct()|>
+  group_by(state)|>
+  #Get one row per state with mean across all sites:
+  summarize(value_so2 = mean(mean_value))
+
+```
+
+
+ADD A LABEL FOR THIS!!!!!!!!!!!!!
+```{r}
+#Creating numeric interactive plot: 
+
+#Have 1 row per state by taking average of PM2.5 readings: 
+aq_num_inter <- aq_2025 |>
+  full_join(aq_2025_O3) |>
+  full_join(aq_2025_so2) |>
+  mutate(rounded = round(value, 2), 
+         rounded_o3 = round(value_o3, 2), 
+         rounded_so2 = round(value_so2, 2))
+
+#Join with polygon info: 
+aq_num_inter <- left_join(states_sf, aq_num_inter, by = c("name" = "state")) |>
+  rename(state = name) |>
+  filter(state != "Alaska" & state != "Hawaii" & state != "District of Columbia")|>
+  mutate(value = as.numeric(value))
+
+
+
+#Create color palette: 
+pal <- colorNumeric("Blues", domain = aq_num_inter$value)
+
+#Create labels: 
+aq_num_inter <- aq_num_inter |>
+  mutate(labels = str_c(state, ": ", rounded, " µg/m^3 of PM2.5, ", rounded_o3, " ppm of ozone, ", rounded_so2, " ppb of nitrogen dioxide"))
+
+labels <- lapply(aq_num_inter$labels, HTML)
+
+#Creating Plots: 
+leaflet(aq_num_inter) |>
+  setView(-96, 37.8, 4) |>
+  addTiles() |>
+  addPolygons(
+    fillColor = ~pal(value),
+    weight = 2,
+    opacity = 1,
+    color = "white",
+    dashArray = "0",
+    fillOpacity = 0.7,
+    highlightOptions = highlightOptions(
+      weight = 5,
+      color = "#666",
+      dashArray = "",
+      fillOpacity = 0.7,
+      bringToFront = TRUE),
+    label = labels,
+    labelOptions = labelOptions(
+      style = list("font-weight" = "normal", padding = "3px 8px"),
+      textsize = "15px",
+      direction = "auto")) |>
+  addLegend(pal = pal, values = ~value, opacity = 0.7, title = NULL,
+    position = "topright")
+
+```
+
+
+The WHO has published guidelines for healthy levels o f PM2.5 in air. Their air quality guidelines recommend PM2.5 levels to be less than 5 micrograms/cubic meter, and they have set 4 interim targets to map progress towards this guideline: interim target 1 is beneath 35 micrograms/cubic meter, interim target 2 is beneath 25 micrograms/cubic meter, interim target 3 is beneath 15 micrograms/cubic meter, interim target 4 is beneath 10 micrograms/cubic meter. We shall examine how each state meets each of these standards with the following map.  
+
+```{r}
+#Creating static categorical map: 
+
+#Adding info about WHO, preping for join: 
+aq_cat_stat <- aq_2025 |>
+  mutate(state = str_to_lower(state)) |>
+  mutate(who_pm25_goal = ifelse(value <= 5, "At AQG Level", 
+                         ifelse(value <= 10, "Interim target 4", 
+                         ifelse(value <= 15, "Interim target 3", 
+                         ifelse(value <= 25, "Interim target 2", 
+                         ifelse(value <= 35, "Interim target 1", 
+                         ifelse(value > 35, "No target met", 0)))))), 
+         who_pm25_goal = factor(who_pm25_goal, levels = c("At AQG Level", "Interim target 4",  "Interim target 3",  "Interim target 2", "Interim target 1", "No target met")))
+
+
+#Making plot: 
+aq_cat_stat |>
+  right_join(us_states, by = c("state" = "region")) |>
+  ggplot(aes(x = long, y = lat, group = group)) + 
+    geom_polygon(aes(fill = who_pm25_goal), color = "black") + 
+    labs(fill = "Value") +
+    coord_map() +  #<1>
+    theme_void() +  #<2>
+    scale_fill_brewer(palette = "YlGnBu", direction = 1) +
+  labs(title = "Strictest WHO Target met by state", 
+       subtitle = "Average of Site's Anual Average Estimate of PM2.5 by State used to qualify target",
+       fill = "WHO Target")
+```
+
+
+The results of this map are consistent from what we saw in the maps above. Wyoming, which had the lowest average estimate of PM2.5, alongside Montana (and Hawaii, not pictured) meet the WHOs guidelines for PM2.5 levels. Texas, which had the highest average estimate of PM2.5, is the only state with the strictest target met is interim target 3. The rest of the states all fall into interim target 4. According to the WHO, if a populations mortality is set to 100 when its guidelines are met, areas that have met interim target 4 will have a mortality of 104, and areas at interim target 3 will have a mortality of of 108. 
+
+To make this plot interactive, information about the strictest target and exact PM2.5 levels in each state are provided when you click on each state. 
+
+```{r}
+#Creating categorical interactive plot: 
+
+#Adding WHO guidelines, preping for map: 
+aq_cat_inter <- aq_2025 |>
+  mutate(who_pm25_goal = ifelse(value <= 5, "At AQG Level", 
+                         ifelse(value <= 10, "Interim target 4", 
+                         ifelse(value <= 15, "Interim target 3", 
+                         ifelse(value <= 25, "Interim target 2", 
+                         ifelse(value <= 35, "Interim target 1", 
+                         ifelse(value > 35, "No target met", 0)))))), 
+         who_pm25_goal = factor(who_pm25_goal, levels = c("At AQG Level", "Interim target 4",  "Interim target 3",  "Interim target 2", "Interim target 1", "No target met"))) |>
+  mutate(rounded = round(value, 2))
+
+
+#Join with polygon info: 
+aq_cat_inter <- left_join(states_sf, aq_cat_inter, by = c("name" = "state")) |>
+  rename(state = name) |>
+  filter(state != "alaska" & state != "hawaii" & state != "District of Columbia")
+
+#Create color palette: 
+pal <- colorFactor("YlGnBu", domain = aq_cat_inter$who_pm25_goal)
+
+
+#Create labels: 
+aq_cat_inter <- aq_cat_inter |>
+  mutate(description = ifelse(who_pm25_goal == "At AQG Level", "below 5 µg/m^3", 
+                       ifelse(who_pm25_goal == "Interim target 4", "below 10 µg/m^3", 
+                                     ifelse(who_pm25_goal == "Interim target 3", "below 15 µg/m^3", 1))), 
+    labels = str_c(state, ": ", who_pm25_goal, " (", description, "), has ", rounded, " µg/m^3 of PM2.5"))
+
+
+labels <- lapply(aq_cat_inter$labels, HTML)
+aq_cat_inter|>
+  print(n=100)
+#Creating Plots: 
+leaflet(aq_cat_inter) |>
+  setView(-96, 37.8, 4) |>
+  addTiles() |>
+  addPolygons(
+        fillColor = ~pal(who_pm25_goal),
+    weight = 2,
+    opacity = 1,
+    color = "white",
+    dashArray = "0",
+    fillOpacity = 0.7,
+    highlightOptions = highlightOptions(
+      weight = 5,
+      color = "#666",
+      dashArray = "",
+      fillOpacity = 0.7,
+      bringToFront = TRUE),
+    label = labels,
+    labelOptions = labelOptions(
+      style = list("font-weight" = "normal", padding = "3px 8px"),
+      textsize = "15px",
+      direction = "auto")) |>
+  addLegend(pal = pal, values = ~who_pm25_goal, opacity = 0.7, title = NULL,
+    position = "bottomright")
+```
+
+
+Data: Downloaded annual summary data for 2025 from the EPA, available here: https://aqs.epa.gov/aqsweb/airdata/download_files.html#Meta
+
+Sources: 
+AirData Website File Download Page. Data & Tools. https://aqs.epa.gov/aqsweb/airdata/download_files.html#Meta. 
+
+US EPA, OAR. Health and Environmental Effects of Particulate Matter (PM). Overviews and Factsheets. 26 Apr. 2016, https://www.epa.gov/pm-pollution/health-and-environmental-effects-particulate-matter-pm.
+
+WHO global air quality guidelines. Particulate matter (PM2.5 and PM10), ozone,
+nitrogen dioxide, sulfur dioxide and carbon monoxide. Geneva: World Health Organization; 2021. Licence:
+CCBY-NC-SA3.0IGO.
 
 
 
